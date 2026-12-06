@@ -1,47 +1,35 @@
-# Predicting Concrete Strength Without Breaking It: A Physics-Informed Neural Network
+# AI in Civil Engineering: Predicting Concrete Strength using an Artificial Neural Network
 
-*Course project: AI in Civil Engineering · BITS Pilani · Aug – Dec 2024*
+Course project · Department of Civil Engineering, BITS Pilani · Aug – Dec 2024
 
-## The question
-The standard way to measure concrete's compressive strength is to crush a sample, which destroys it. Non-destructive tests such as **ultrasonic pulse velocity (UPV)** and **electrical resistivity** are quick and cheap, but their readings have to be converted into strength. **Can a model predict compressive strength accurately from these non-destructive readings?**
+## Overview
+Measuring concrete's compressive strength usually means crushing a sample. This project uses non-destructive test data, mainly **ultrasonic pulse velocity (UPV)** together with electrical resistivity and curing age, to predict compressive strength with a neural network.
+
+## Report
+- [Project report (PDF)](report/Application_of_AI_in_Civil_Engineering.pdf)
 
 ## Data
-- **4,419 laboratory measurements**: cement type, additives, aggregate type, design strength, curing age (days), UPV (m/s), electrical resistivity (Ω·cm) → **compressive strength (MPa)**
-- 70% / 15% / 15% train / validation / test split; numerical inputs standardised
+- 4,419 laboratory measurements: cement type, additives, aggregate type, design strength, curing age (days), UPV (m/s), electrical resistivity (Ω·cm) and compressive strength (MPa)
+- 70% / 15% / 15% split into training, validation and test sets
 
-## Approach
-1. **Exploratory analysis:** distributions, pair plots, box plots and a correlation heatmap (`notebooks/01_eda.ipynb`)
-2. **Empirical baseline:** fitted the coefficients of an engineering equation with SciPy `curve_fit` (`notebooks/02_empirical_equation.ipynb`):
-   Cs = A·log(age+1) + C·exp(D·UPV/1000) + F·log(ER)
-3. **Neural network (PyTorch):** a feed-forward network with batch normalisation, AdamW, a learning-rate scheduler and early stopping
-4. **Physics-informed loss:** total loss = prediction error + λ₁ × (gap from the empirical equation) + λ₂ × (penalty for physically impossible values). This keeps predictions consistent with engineering knowledge, not just the data (`notebooks/03_pinn_model.ipynb`; earlier experiments in `notebooks/04_training_experiments.ipynb`)
+## Method
+1. **Exploratory analysis:** distributions, pair plots and correlations (`notebooks/01_eda.ipynb`)
+2. **Empirical equation:** fitted the coefficients of a strength equation with SciPy (`notebooks/02_empirical_equation.ipynb`)
+3. **Neural network (PyTorch):** a feed-forward network with feature scaling, batch normalisation, early stopping and learning-rate scheduling
+4. **Loss function:** prediction error plus a term that keeps predictions close to the empirical equation, and a penalty for physically impossible values (`notebooks/03_pinn_model.ipynb`; an earlier version is in `notebooks/04_training_experiments.ipynb`)
 
 ## Result
-**Test R² ≈ 0.97** on held-out samples. A comparison of actual and predicted strength for 100 random samples is in `data/sample_predictions_100.csv`; the trained model is saved in `models/`.
+Test R² of about 0.97. Predictions for 100 random samples are in `data/sample_predictions_100.csv`.
 
-## Web demo
-I wrapped the trained model in a small **Flask web app** (`app/`): enter curing age, UPV, resistivity and aggregate type, and it returns the predicted compressive strength.
+## Demo
+`app/` contains a small Flask web page that loads the trained model and returns a predicted strength from the inputs.
 
     cd app
     pip install flask torch numpy
-    python app.py   # then open http://127.0.0.1:5000
+    python app.py
 
-## Why it matters
-A quick, non-destructive site test combined with this model could give engineers a reliable strength estimate without sending samples to a lab.
+## Notes
+- The notebooks were written in Google Colab, so file paths point to `/content/`. Change them to `data/concrete_ndt.csv` to run locally.
+- All data comes from one dataset, so results may not generalise to other sources.
 
-## Limitations & next steps
-- All samples come from one dataset, so the model should be tested on concrete from other sources before field use.
-- The physics-loss weights were tuned by hand. Next step: a systematic search, plus SHAP analysis to show which inputs drive predictions.
-- The notebooks were written in Google Colab, so file paths point to `/content/`. Change them to `data/concrete_ndt.csv` to run them locally.
-
-## Files
-- `data/concrete_ndt.csv`: dataset (4,419 samples)
-- `notebooks/01_eda.ipynb`: exploratory analysis
-- `notebooks/02_empirical_equation.ipynb`: empirical baseline
-- `notebooks/03_pinn_model.ipynb`: final physics-informed model
-- `notebooks/04_training_experiments.ipynb`: earlier training version
-- `models/concrete_strength_model.pth`: trained weights
-- `app/`: Flask web demo
-- `report/Application_of_AI_in_Civil_Engineering.pdf`: project report
-
-**Tools:** Python · PyTorch · scikit-learn · SciPy · pandas · Seaborn · Flask
+**Tools:** Python, PyTorch, scikit-learn, SciPy, pandas, Seaborn, Flask
